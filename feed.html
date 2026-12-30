@@ -967,6 +967,9 @@
 
           if (insertErr) {
             console.error('Rating insert failed:', insertErr.message, insertErr.details)
+            btn.textContent = 'NOT SAVED — TRY AGAIN'
+            btn.disabled = false
+            return
           }
 
           // Get average score for this post
@@ -1107,6 +1110,9 @@
         const mosaic = document.getElementById('mosaic')
         const worldTile = mosaic.querySelector('.tile-world')
 
+        // Clear tiles from a previous load, so posts never appear twice
+        mosaic.querySelectorAll('[id^="real-post-"]').forEach(t => t.remove())
+
         posts.forEach((post, i) => {
           const lines = post.content ? post.content.split('\n\n') : ['']
           const title = lines[0] || 'Untitled'
@@ -1180,6 +1186,8 @@
     }
 
     function openRealPost(id, title, content, country, created_at, authorName) {
+      // Remember which post is open, so "Rate this" rates the right one
+      currentPost = 'real-' + id
       document.getElementById('post-tag').textContent = '💜 World'
       document.getElementById('post-title').textContent = title
       document.getElementById('post-content').textContent = content
