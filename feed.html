@@ -1058,6 +1058,7 @@
     })
   </script>
 
+  <script src="/escape.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const sb = window.supabase.createClient(
@@ -1160,11 +1161,11 @@
               <div class="tile-tag" style="margin-bottom:8px;">
                 💜 World · ${new Date(post.created_at).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'})}
               </div>
-              <div class="tile-title" style="font-size:${isFirst ? '22px' : '17px'}; margin-bottom:10px;">${title}</div>
-              ${body ? `<div class="tile-excerpt">${body.substring(0, 150)}${body.length > 150 ? '...' : ''}</div>` : ''}
+              <div class="tile-title" style="font-size:${isFirst ? '22px' : '17px'}; margin-bottom:10px;">${escapeHtml(title)}</div>
+              ${body ? `<div class="tile-excerpt">${escapeHtml(body.substring(0, 150))}${body.length > 150 ? '...' : ''}</div>` : ''}
             </div>
             <div class="tile-footer">
-              <div class="tile-author">by <span>${authorName}</span> · ${country} · <span id="score-display-${post.id}" style="color:${scoreColor}; font-weight:600;">${score}%</span></div>
+              <div class="tile-author">by <span>${escapeHtml(authorName)}</span> · ${escapeHtml(country)} · <span id="score-display-${post.id}" style="color:${scoreColor}; font-weight:600;">${score}%</span></div>
               <div class="tile-actions">
                 <button class="heart-btn" onclick="event.stopPropagation(); openRating(event, 'real-${post.id}')">♡ <span class="heart-count">0</span></button>
               </div>

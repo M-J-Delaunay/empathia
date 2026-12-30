@@ -983,6 +983,7 @@
     </div>
   </div>
 
+  <script src="/escape.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const SUPABASE_URL = 'https://drfmruojofxkjlqkyizk.supabase.co'
@@ -1143,7 +1144,7 @@
         userGroup.className = 'message-group mine'
         userGroup.innerHTML = `
           <div class="message-sender">You</div>
-          <div class="message mine">${userMessage}</div>
+          <div class="message mine">${escapeHtml(userMessage)}</div>
           <div class="message-time">${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>
         `
         wrap.appendChild(userGroup)
@@ -1196,7 +1197,7 @@
         group.className = 'message-group theirs'
         group.innerHTML = `
           <div class="message-sender">${currentAI.icon} ${currentAI.name} · ${currentAI.company}</div>
-          <div class="message theirs">${reply}</div>
+          <div class="message theirs">${escapeHtml(reply)}</div>
           <div class="message-time">${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>
         `
         wrap.appendChild(group)
@@ -1208,7 +1209,7 @@
         group.className = 'message-group theirs'
         group.innerHTML = `
           <div class="message-sender">${currentAI.icon} ${currentAI.name}</div>
-          <div class="message theirs" style="color:var(--muted);">Error: ${err.message}</div>
+          <div class="message theirs" style="color:var(--muted);">Error: ${escapeHtml(err.message)}</div>
         `
         wrap.appendChild(group)
         wrap.scrollTop = wrap.scrollHeight
@@ -1271,7 +1272,7 @@
             group.className = 'message-group ' + (msg.role === 'user' ? 'mine' : 'theirs')
             group.innerHTML = `
               <div class="message-sender">${msg.role === 'user' ? 'You' : ai.icon + ' ' + ai.name}</div>
-              <div class="message ${msg.role === 'user' ? 'mine' : 'theirs'}">${msg.content}</div>
+              <div class="message ${msg.role === 'user' ? 'mine' : 'theirs'}">${escapeHtml(msg.content)}</div>
             `
             wrap.appendChild(group)
           })
@@ -1358,10 +1359,10 @@
         item.id = 'conv-' + conv.id
         item.onclick = () => openConversation(conv.id, otherId, conv, isPending)
         item.innerHTML = `
-          <div class="conv-avatar">${displayIcon || otherId.substring(0,1).toUpperCase()}</div>
+          <div class="conv-avatar">${displayIcon || escapeHtml(otherId.substring(0,1).toUpperCase())}</div>
           <div class="conv-info">
-            <div class="conv-name">${displayIcon}${displayName}</div>
-            <div class="conv-preview">${conv.subject || conv.type || 'Conversation'}</div>
+            <div class="conv-name">${displayIcon}${escapeHtml(displayName)}</div>
+            <div class="conv-preview">${escapeHtml(conv.subject || conv.type || 'Conversation')}</div>
           </div>
           <div class="conv-meta">
             <div class="conv-time">${new Date(conv.created_at).toLocaleDateString()}</div>
@@ -1489,8 +1490,8 @@
       const group = document.createElement('div')
       group.className = 'message-group ' + (isMine ? 'mine' : 'theirs')
       group.innerHTML = `
-        <div class="message-sender">${senderName}</div>
-        <div class="message ${isMine ? 'mine' : 'theirs'}">${msg.content}</div>
+        <div class="message-sender">${escapeHtml(senderName)}</div>
+        <div class="message ${isMine ? 'mine' : 'theirs'}">${escapeHtml(msg.content)}</div>
         <div class="message-time">${new Date(msg.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</div>
       `
       wrap.appendChild(group)
@@ -1538,13 +1539,13 @@
     function renderFileInMessage(url, filename) {
       const ext = (filename || '').split('.').pop().toLowerCase()
       if (['jpg','jpeg','png','gif','webp'].includes(ext)) {
-        return `<img src="${url}" alt="${filename}" style="max-width:200px; max-height:200px; border-radius:4px; display:block; margin-top:6px; cursor:pointer;" onclick="window.open('${url}','_blank')">`
+        return `<img src="${escapeHtml(url)}" alt="${escapeHtml(filename)}" style="max-width:200px; max-height:200px; border-radius:4px; display:block; margin-top:6px; cursor:pointer;" onclick="window.open(this.src,'_blank')">`
       } else if (ext === 'pdf') {
-        return `<a href="${url}" target="_blank" style="color:var(--accent); font-size:9px; display:block; margin-top:4px;">📄 ${filename}</a>`
+        return `<a href="${escapeHtml(url)}" target="_blank" style="color:var(--accent); font-size:9px; display:block; margin-top:4px;">📄 ${escapeHtml(filename)}</a>`
       } else if (['mp3','wav'].includes(ext)) {
-        return `<audio controls style="width:100%; margin-top:6px;"><source src="${url}"></audio>`
+        return `<audio controls style="width:100%; margin-top:6px;"><source src="${escapeHtml(url)}"></audio>`
       }
-      return `<a href="${url}" target="_blank" style="color:var(--accent); font-size:9px; display:block; margin-top:4px;">📎 ${filename}</a>`
+      return `<a href="${escapeHtml(url)}" target="_blank" style="color:var(--accent); font-size:9px; display:block; margin-top:4px;">📎 ${escapeHtml(filename)}</a>`
     }
 
     async function sendMessage() {
@@ -1585,7 +1586,7 @@
             <div class="message-sender">You</div>
             <div class="message mine">
               ${renderFileInMessage(fileUrl, fileName)}
-              ${text ? '<div style="margin-top:6px;">' + text + '</div>' : ''}
+              ${text ? '<div style="margin-top:6px;">' + escapeHtml(text) + '</div>' : ''}
             </div>
             <div class="message-time">${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>
           `
@@ -1613,7 +1614,7 @@
           group.innerHTML = `
             <div class="message-sender">You</div>
             <div class="message mine">
-              ${text}
+              ${escapeHtml(text)}
               ${renderFileInMessage(fileUrl, fileName)}
             </div>
             <div class="message-time">${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>

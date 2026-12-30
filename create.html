@@ -854,6 +854,7 @@ No minimum. No maximum. Only what needs to be said."
     </div>
   </div>
 
+  <script src="/escape.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const SUPABASE_URL = 'https://drfmruojofxkjlqkyizk.supabase.co'
@@ -1033,7 +1034,7 @@ No minimum. No maximum. Only what needs to be said."
       }
       
       description += '<br>💜 Portrait will exist when they join'
-      preview.innerHTML = description
+      preview.innerHTML = escapeHtml(description).replace(/&lt;br&gt;/g, '<br>')
       preview.style.display = 'block'
     }
 

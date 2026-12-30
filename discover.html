@@ -713,6 +713,7 @@
 
   </main>
 
+  <script src="/escape.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const SUPABASE_URL = 'https://drfmruojofxkjlqkyizk.supabase.co'
@@ -775,14 +776,14 @@
         card.innerHTML = `
           <div style="display:flex; align-items:center; gap:12px;">
             <div style="width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; color:white; flex-shrink:0;">
-              ${initial}
+              ${escapeHtml(initial)}
             </div>
             <div>
-              <div style="font-size:11px; color:var(--text); letter-spacing:0.04em;">${member.username || 'Empathia Member'}</div>
-              <div style="font-size:9px; color:var(--muted); letter-spacing:0.06em; margin-top:2px;">${member.country || '🌍'} · ${score}% empathy</div>
+              <div style="font-size:11px; color:var(--text); letter-spacing:0.04em;">${escapeHtml(member.username || 'Empathia Member')}</div>
+              <div style="font-size:9px; color:var(--muted); letter-spacing:0.06em; margin-top:2px;">${escapeHtml(member.country) || '🌍'} · ${score}% empathy</div>
             </div>
           </div>
-          <button onclick="startHumanConversation('${member.auth_id}', '${member.username || 'Member'}')"
+          <button class="talk-btn"
             style="font-family:'DM Mono',monospace; font-size:9px; letter-spacing:0.1em; text-transform:uppercase; background:none; border:1px solid rgba(124,77,255,0.3); border-radius:2px; padding:6px 14px; color:var(--accent); cursor:pointer; white-space:nowrap; transition:all 0.2s;"
             onmouseover="this.style.background='rgba(124,77,255,0.1)'"
             onmouseout="this.style.background='none'"
@@ -790,6 +791,7 @@
             Talk →
           </button>
         `
+        card.querySelector('.talk-btn').onclick = () => startHumanConversation(member.auth_id, member.username || 'Member')
         grid.appendChild(card)
       })
     }
@@ -909,13 +911,13 @@
 
         card.innerHTML = `
           <div class="conv-avatars">
-            <div class="conv-avatar">${initials1}</div>
-            <div class="conv-avatar">${initials2}</div>
+            <div class="conv-avatar">${escapeHtml(initials1)}</div>
+            <div class="conv-avatar">${escapeHtml(initials2)}</div>
           </div>
           <div class="conv-info">
-            <div class="conv-title">${subject} conversation · ${type === 'realtime' ? '⚡ Real-time' : '✉️ Async'}</div>
+            <div class="conv-title">${escapeHtml(subject)} conversation · ${type === 'realtime' ? '⚡ Real-time' : '✉️ Async'}</div>
             <div class="conv-meta-row">
-              <span class="conv-tag">${subject}</span>
+              <span class="conv-tag">${escapeHtml(subject)}</span>
               <span class="conv-participants">${timeAgo}</span>
               ${isLive ? '<span style="font-size:8px; color:var(--accent2);">● Live</span>' : ''}
             </div>

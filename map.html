@@ -503,6 +503,7 @@
 
   </main>
 
+  <script src="/escape.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
@@ -692,7 +693,7 @@
         card.innerHTML = `
           <div class="country-rank ${isTop ? 'top' : ''}">${i + 1}</div>
           <div class="country-info">
-            <div class="country-name">${country.name}</div>
+            <div class="country-name">${escapeHtml(country.name)}</div>
             <div class="country-stats">${country.posts} post${country.posts !== 1 ? 's' : ''}</div>
           </div>
           <div class="country-score-display">

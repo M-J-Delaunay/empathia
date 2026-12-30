@@ -10,7 +10,8 @@ const STATIC_ASSETS = [
   '/profile.html',
   '/create.html',
   '/signup.html',
-  '/theme.js'
+  '/theme.js',
+  '/escape.js'
 ];
 
 // Install — cache static assets

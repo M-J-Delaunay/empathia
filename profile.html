@@ -1015,6 +1015,7 @@
 
   </main>
 
+  <script src="/escape.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const SUPABASE_URL = 'https://drfmruojofxkjlqkyizk.supabase.co'
@@ -1202,10 +1203,10 @@
         row.style.cursor = 'pointer'
         row.onclick = () => window.location.href = '/chat.html'
         row.innerHTML = `
-          <div class="interaction-avatar">${isAI ? '🤖' : name.charAt(0).toUpperCase()}</div>
+          <div class="interaction-avatar">${isAI ? '🤖' : escapeHtml(name.charAt(0).toUpperCase())}</div>
           <div class="interaction-body">
-            <div class="interaction-name">${name}</div>
-            <div class="interaction-preview">${subject}</div>
+            <div class="interaction-name">${escapeHtml(name)}</div>
+            <div class="interaction-preview">${escapeHtml(subject)}</div>
           </div>
           <div class="interaction-meta">
             <div class="interaction-time">${time}</div>

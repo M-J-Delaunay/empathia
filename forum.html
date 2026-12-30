@@ -711,6 +711,7 @@
     </div>
   </div>
 
+  <script src="/escape.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const SUPABASE_URL = 'https://drfmruojofxkjlqkyizk.supabase.co'
@@ -908,11 +909,11 @@
         ${heartHTML}
         <div class="thread-card-inner">
           <div class="thread-author">
-            <div class="thread-avatar">${initial}</div>
-            <div class="thread-author-name">${thread.author_name || 'Empathia Member'}</div>
+            <div class="thread-avatar">${escapeHtml(initial)}</div>
+            <div class="thread-author-name">${escapeHtml(thread.author_name || 'Empathia Member')}</div>
             <span class="thread-type-badge ${badgeClass}">${badgeText}</span>
           </div>
-          <div class="thread-subject">${thread.subject}</div>
+          <div class="thread-subject">${escapeHtml(thread.subject)}</div>
           <div class="thread-footer">
             <div class="thread-seats">${seatDots}</div>
             <div style="display:flex; align-items:center; gap:8px;">
@@ -1061,7 +1062,7 @@
         if (parent) {
           parentHTML = `
             <div class="archived-thread">
-              ↑ Extended from: "${parent.subject}" · ${parent.joined_count} participants
+              ↑ Extended from: "${escapeHtml(parent.subject)}" · ${parent.joined_count} participants
             </div>
           `
         }
@@ -1074,8 +1075,8 @@
 
       const messagesHTML = (messages || []).map(m => `
         <div class="thread-message">
-          <div class="thread-message-author">${m.author_name || 'Empathia Member'} · ${new Date(m.created_at).toLocaleDateString('en-GB', {day:'numeric', month:'short'})}</div>
-          <div class="thread-message-content">${m.content}</div>
+          <div class="thread-message-author">${escapeHtml(m.author_name || 'Empathia Member')} · ${new Date(m.created_at).toLocaleDateString('en-GB', {day:'numeric', month:'short'})}</div>
+          <div class="thread-message-content">${escapeHtml(m.content)}</div>
           <div class="message-heart-row">
             <button class="message-heart-btn" onclick="heartMessage('${m.id}', '${threadId}', this)">
               ♡ <span class="msg-heart-count">${m.hearts || 0}</span>
@@ -1106,12 +1107,12 @@
         <div class="thread-view-header">
           <div>
             ${parentHTML}
-            <div class="thread-view-subject">${thread.subject}</div>
+            <div class="thread-view-subject">${escapeHtml(thread.subject)}</div>
           </div>
           <button class="close-btn" onclick="closeThreadView()">✕</button>
         </div>
         <div class="thread-view-meta">
-          <span>by ${thread.author_name}</span>
+          <span>by ${escapeHtml(thread.author_name)}</span>
           <span>·</span>
           <span>${isUnlimited ? '∞ unlimited' : joined + '/' + thread.seats + ' seats'}</span>
           <span>·</span>
