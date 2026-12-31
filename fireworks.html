@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feux d'artifice Empathia</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: dark; --night: #0b0a1c; --panel: #141029; --line: #3a3163; --text: #f1edff; --soft: #bdb3dc; --violet: #a67cff; --gold: #ffd166; }
+    * { box-sizing: border-box; min-width: 0; margin: 0; }
+    body { background: var(--night); color: var(--text); font: 16px/1.5 'DM Mono', ui-monospace, monospace; overflow-x: clip; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+    #stage { position: relative; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden; display: flex; flex-direction: column; background: #0d081c; }
+    #scene, #sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #scene { background: linear-gradient(#0b0a1c, #1c1440 55%, #4a2757 82%); }
+    #sky { pointer-events: none; }
+    #stage > header, #say, #tray { position: relative; }
+
+    #stage > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px 0; }
+    .logo { font: 600 22px 'Cormorant Garamond', Georgia, serif; }
+    .switch { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 24px; background: #141029e6; font-size: 15px; }
+    .switch i { width: 40px; height: 22px; border-radius: 11px; background: #4a4170; position: relative; flex: none; }
+    .switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+    .switch[aria-checked=true] i { background: #2f8f6b; }
+    .switch[aria-checked=true] i::after { transform: translateX(18px); }
+
+    #say { padding: 10px 20px 0; text-align: center; text-shadow: 0 0 14px #0b0a1c, 0 1px 4px #0b0a1c; min-height: 130px; }
+    #say h1 { font: 400 clamp(32px, 5vw, 50px)/1.05 'Cormorant Garamond', Georgia, serif; text-wrap: balance; }
+    #say p { width: fit-content; max-width: min(58ch, 100%); margin: 8px auto 0; padding: 5px 14px; border-radius: 12px; background: #0b0a1cb8; font-size: 15px; text-wrap: balance; }
+
+    #tray { margin-top: auto; padding: 14px 16px 16px; background: linear-gradient(#0b0a1c00, #0b0a1cd9 28%); }
+    #elements { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px; max-width: 980px; margin: 0 auto; }
+    #elements button { min-height: 76px; padding: 8px 2px 6px; border: 1px solid var(--line); border-radius: 12px; background: #1a1536; font-size: 13px; display: grid; justify-items: center; gap: 2px; }
+    #elements span { font-size: 28px; line-height: 1.2; }
+    #elements button:hover { background: #2a2154; }
+    #elements button[aria-pressed=true] { background: #4a2d9c; border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+    #mix { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin-top: 10px; font-size: 14px; }
+    .plain { min-height: 44px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 22px; background: #1a1536; font-size: 14px; }
+    .plain:hover { background: #2a2154; }
+
+    #book { background: var(--panel); padding: 24px 20px 32px; }
+    #book h2 { font: 400 32px/1.1 'Cormorant Garamond', Georgia, serif; }
+    #book > p { margin: 6px 0 14px; font-size: 14px; color: var(--soft); max-width: 62ch; }
+    #recipes { display: grid; gap: 6px; }
+    #recipes button { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 0 10px; width: 100%; min-height: 56px; padding: 6px 12px; text-align: left; border: 0; border-radius: 10px; background: #1f1940; }
+    #recipes button:hover { background: #2f2560; }
+    #recipes button[aria-current=true] { background: #4a2d9c; }
+    #recipes span { font-size: 26px; grid-row: span 2; }
+    #recipes b { font: 600 19px/1.15 'Cormorant Garamond', Georgia, serif; }
+    #recipes small { font-size: 13px; color: var(--soft); }
+    #recipes [aria-current=true] small { color: #fff; }
+
+    @media (max-width: 700px) {
+      #elements { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      #elements button { min-height: 66px; }
+      #stage { min-height: 600px; }
+    }
+    @media (min-width: 560px) and (max-width: 1019px) { #recipes { grid-template-columns: 1fr 1fr; } }
+    @media (min-width: 1020px) {
+      body { display: grid; grid-template-columns: 1fr 340px; height: 100vh; }
+      #book { height: 100vh; overflow-y: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) { .switch i::after { transition: none; } }
+  </style>
+</head>
+<body>
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <radialGradient id="warm"><stop offset="0" stop-color="#ff9a3d" stop-opacity=".75"/><stop offset=".4" stop-color="#e2562a" stop-opacity=".25"/><stop offset="1" stop-color="#e2562a" stop-opacity="0"/></radialGradient>
+      </defs>
+      <g id="stars" fill="#fff"></g>
+      <path fill="#33204f" d="M0 640C150 560 260 600 380 625S620 540 760 590s300 40 440-40v350H0z"/>
+      <path fill="#22163d" d="M0 690c180-60 330 10 520-10s420-70 680 0v220H0z"/>
+      <path fill="#130d26" d="M0 735c260-40 420-22 610-22s380-14 590 22v165H0z"/>
+      <ellipse cx="600" cy="715" rx="250" ry="105" fill="url(#warm)"/>
+      <g stroke="#5a3420" stroke-width="7" stroke-linecap="round"><path d="M578 729l44-14M578 715l44 14"/></g>
+      <path fill="#ff7a2a" d="M600 660c22 24 26 38 20 52-5 12-35 12-40 0-5-13 6-19 9-30 6 5 9 9 9 14 6-10 6-22 2-36z"/>
+      <path fill="#ffd98a" d="M601 690c10 12 12 18 8 25-3 6-15 6-18 0-2-7 4-9 5-15 3 2 4 4 5 7z"/>
+      <g id="people"></g>
+    </svg>
+    <canvas id="sky" aria-hidden="true"></canvas>
+
+    <header>
+      <span class="logo">Empathia</span>
+      <button class="switch" id="calm" role="switch" aria-checked="false">Version calme<i></i></button>
+    </header>
+    <div id="say" aria-live="polite"><h1></h1><p></p></div>
+
+    <div id="tray">
+      <div id="elements" role="group" aria-label="Éléments"></div>
+      <div id="mix">
+        <span id="count"></span>
+        <button class="plain" id="clear">Recommencer</button>
+        <button class="plain" id="stop">Arrêter l'effet</button>
+      </div>
+    </div>
+  </main>
+
+  <section id="book">
+    <h2>Livre de recettes</h2>
+    <p>Un seul clic lance l'effet, sans rien mélanger.</p>
+    <div id="recipes"></div>
+  </section>
+
+  <script src="fireworks.js"></script>
+  <script>
+  {
+    const $ = id => document.getElementById(id)
+    const FW = EmpathiaFireworks
+
+    const NAMES = { fire: 'Feu', wind: 'Vent', electric: 'Éclair', wood: 'Bois', iron: 'Fer', rock: 'Roche', light: 'Lumière', dark: 'Ombre', life: 'Vie', death: 'Mort' }
+    const THEMES = {
+      firestorm: 'Le vent soulève les flammes et la tempête prend feu.',
+      eclipse: "La lumière et l'ombre se rejoignent dans le même ciel.",
+      inferno: "L'arbre s'embrase et ses feuilles s'envolent en étincelles.",
+      transcendence: "La vie et la mort s'enroulent, puis fleurissent ensemble.",
+      forest: 'Une sagesse profonde et enracinée, un lien qui semble très ancien.',
+      aurora: "L'éclat soudain d'un « Eurêka ! »",
+      alchemy: "Un sujet douloureux, transformé par la chaleur en quelque chose d'heureux.",
+      bridge: "D'une douleur privée à une guérison partagée.",
+      convergence: 'Toutes les conversations vibrent ensemble et se rejoignent au centre.',
+      grand: 'Les dix éléments réunis.'
+    }
+    const NOTES = { grand: 'Les 10 éléments', convergence: 'Quand toutes les discussions choisissent le même élément' }
+
+    // ---- scenery ----
+    const NS = 'http://www.w3.org/2000/svg'
+    const svg = (parent, tag, attrs) => {
+      const el = document.createElementNS(NS, tag)
+      for (const k in attrs) el.setAttribute(k, attrs[k])
+      parent.append(el)
+    }
+    for (let i = 0; i < 150; i++) {
+      const u = Math.abs(Math.sin(i * 127.1 + 3) * 43758.5) % 1, v = Math.abs(Math.sin(i * 311.7 + 8) * 24634.6) % 1
+      svg($('stars'), 'circle', { cx: (u * 1200).toFixed(), cy: (v * 560).toFixed(), r: (0.7 + (i * 0.37 % 1) * 1.3).toFixed(1), opacity: (0.35 + (i * 0.53 % 1) * 0.6).toFixed(2) })
+    }
+    // people sitting around the campfire, lit on the side that faces it
+    for (const [x, s] of [[455, 1], [505, 0.88], [690, 0.9], [742, 1.02], [400, 1.08], [800, 1.1]]) {
+      const y = 748, edge = x < 600 ? 1 : -1
+      const body = d => `M${x + d - 24 * s} ${y}c0-${34 * s} ${10 * s}-${46 * s} ${24 * s}-${46 * s}s${24 * s} ${12 * s} ${24 * s} ${46 * s}z`
+      svg($('people'), 'path', { d: body(edge * 2.5), fill: '#d9713a' })
+      svg($('people'), 'circle', { cx: x + edge * 2, cy: y - 58 * s, r: 12.5 * s, fill: '#d9713a' })
+      svg($('people'), 'path', { d: body(0), fill: '#0d081c' })
+      svg($('people'), 'circle', { cx: x, cy: y - 58 * s, r: 12.5 * s, fill: '#0d081c' })
+    }
+
+    // ---- calm version: remembered, and on by default when the device asks for less motion ----
+    let calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+    try { const saved = localStorage.getItem('empathia-calm'); if (saved) calm = saved === '1' } catch {}
+
+    const fw = FW.create($('sky'), { calm, skyHeight: () => $('tray').offsetTop })
+    // keep the campfire just above the buttons, whatever the screen
+    const ground = () => {
+      const top = $('tray').offsetTop
+      $('scene').style.height = Math.max(top * 900 / 755, top + $('stage').clientWidth * 145 / 1200) + 'px'
+      fw.resize()
+    }
+    addEventListener('resize', ground)
+    const mix = new Set()
+    let waiting = []
+
+    function say(title, text) {
+      $('say').children[0].textContent = title
+      $('say').children[1].textContent = text
+    }
+    function welcome() {
+      document.querySelectorAll('#recipes button').forEach(b => b.removeAttribute('aria-current'))
+      say('Touchez un élément', 'Il reste allumé. Ajoutez-en un autre, et une recette peut éclater.')
+    }
+    function showMix() {
+      document.querySelectorAll('#elements button').forEach(b => b.setAttribute('aria-pressed', mix.has(b.dataset.id)))
+      $('count').textContent = mix.size
+        ? `${mix.size} sur 10 allumé${mix.size > 1 ? 's' : ''}`
+        : 'Allumez les 10 pour le Grand Firework'
+    }
+    function play(recipe) {
+      say(recipe.name, THEMES[recipe.id])
+      document.querySelectorAll('#recipes button').forEach(b =>
+        b.dataset.id === recipe.id ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'))
+      fw.play(recipe.id, () => waiting.length ? play(waiting.shift()) : welcome())
+    }
+
+    for (const el of FW.ELEMENTS) {
+      const b = document.createElement('button')
+      b.dataset.id = el.id
+      const icon = document.createElement('span')
+      icon.textContent = el.emoji; icon.setAttribute('aria-hidden', 'true')
+      b.append(icon, NAMES[el.id])
+      b.onclick = () => {
+        if (mix.delete(el.id)) return showMix() // a second touch switches it off
+        mix.add(el.id); showMix()
+        const box = b.getBoundingClientRect(), stage = $('stage').getBoundingClientRect()
+        fw.element(el.id, box.left + box.width / 2 - stage.left, box.top - stage.top)
+        const found = FW.completedBy(mix, el.id)
+        if (!found.length) return
+        waiting = found.slice(1)
+        play(found[0])
+        if (found[0].id === 'grand') { mix.clear(); showMix() }
+      }
+      $('elements').append(b)
+    }
+
+    for (const r of [...FW.RECIPES].sort((a, b) => ORDER(a) - ORDER(b))) {
+      const b = document.createElement('button')
+      b.dataset.id = r.id
+      const icon = document.createElement('span'), name = document.createElement('b'), how = document.createElement('small')
+      icon.textContent = r.emoji; icon.setAttribute('aria-hidden', 'true')
+      name.textContent = r.name
+      how.textContent = NOTES[r.id] || r.elements.map(id => NAMES[id]).join(' + ')
+      b.append(icon, name, how)
+      b.onclick = () => {
+        waiting = []; play(r)
+        if (matchMedia('(max-width: 1019px)').matches) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' })
+      }
+      $('recipes').append(b)
+    }
+    function ORDER(r) { return ['combo', 'legendary', 'grand', 'special'].indexOf(r.kind) }
+
+    $('calm').onclick = () => {
+      calm = !calm
+      fw.setCalm(calm); waiting = []; welcome()
+      $('calm').setAttribute('aria-checked', calm)
+      try { localStorage.setItem('empathia-calm', calm ? '1' : '0') } catch {}
+    }
+    const stop = () => { waiting = []; fw.stop(); welcome() }
+    $('stop').onclick = stop
+    $('clear').onclick = () => { mix.clear(); showMix(); stop() }
+    addEventListener('keydown', e => { if (e.key === 'Escape') stop() })
+
+    $('calm').setAttribute('aria-checked', calm)
+    showMix(); welcome(); ground()
+    if (document.fonts) document.fonts.ready.then(ground)
+  }
+  </script>
+</body>
+</html>
