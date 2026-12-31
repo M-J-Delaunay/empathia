@@ -1,0 +1,51 @@
+/* Element reactions and fireworks inside a conversation (chat-combos.js) */
+.chat-main { position: relative; }
+
+.combo-sky { position: absolute; overflow: hidden; pointer-events: none; z-index: 5; }
+.combo-sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.combo-sky::before { content: ''; position: absolute; inset: 0; background: #0b0a1c; opacity: 0; transition: opacity 0.8s; }
+.combo-sky.playing::before { opacity: 0.8; }
+.combo-name {
+  position: absolute; top: 18px; left: 16px; right: 16px; z-index: 1; text-align: center; color: #f1edff;
+  font: 400 clamp(26px, 4vw, 38px)/1.1 'Cormorant Garamond', serif; text-shadow: 0 0 12px #0b0a1c, 0 1px 4px #0b0a1c;
+  opacity: 0; transition: opacity 0.8s;
+}
+.combo-sky.playing .combo-name { opacity: 1; }
+
+.combo-bar { position: relative; z-index: 6; flex-shrink: 0; padding: 10px 24px; border-top: 1px solid var(--border); color: var(--text); font-size: 12px; }
+.combo-bar[hidden], .combo-bar [hidden] { display: none; }
+.combo-bar button { font: inherit; color: inherit; cursor: pointer; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; min-height: 36px; padding: 4px 12px; }
+.combo-bar button:hover { border-color: var(--accent); }
+.combo-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.combo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.combo-bar.folded { padding-top: 4px; padding-bottom: 4px; }
+.combo-bar.folded .combo-row { justify-content: center; }
+.combo-bar.folded .combo-status { flex: 0 1 auto; }
+/* the ^ that folds and unfolds the bar */
+.combo-fold { display: flex; align-items: center; gap: 10px; }
+.combo-fold i { width: 9px; height: 9px; border: solid currentColor; border-width: 2px 0 0 2px; transform: translateY(-2px) rotate(225deg); }
+.folded .combo-fold i { transform: translateY(2px) rotate(45deg); }
+.combo-bar .combo-launch { background: #6a3df0; border-color: #6a3df0; color: #fff; }
+.combo-gauge { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; flex: 1 1 130px; max-width: 260px; }
+.combo-gauge i { height: 10px; border-radius: 3px; background: var(--surface2); border: 1px solid var(--border); }
+.combo-status { flex: 1 1 150px; line-height: 1.4; }
+.combo-elements { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.combo-bar .combo-elements button { position: relative; min-height: 52px; padding: 4px 0; font-size: 11px; }
+.combo-elements span { display: block; font-size: 20px; line-height: 1.3; }
+.combo-elements b { position: absolute; top: 2px; right: 4px; font-weight: 400; color: var(--accent); }
+.combo-book {
+  position: absolute; left: 24px; right: 24px; bottom: calc(100% + 6px); max-height: 46vh; overflow-y: auto; padding: 14px;
+  background: var(--surface); border: 1px solid var(--accent); border-radius: 8px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px;
+}
+.combo-book p { grid-column: 1 / -1; line-height: 1.5; }
+.combo-bar .combo-book button { text-align: left; min-height: 48px; line-height: 1.4; }
+
+@media (max-width: 700px) {
+  .combo-bar { padding: 8px 12px; }
+  .combo-elements { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .combo-book { left: 12px; right: 12px; }
+  /* keeps the round + button above the reactions */
+  .mobile-new-btn { bottom: calc(86px + var(--combo-height, 0px)); z-index: 4; }
+}
+@media (prefers-reduced-motion: reduce) { .combo-sky::before, .combo-name { transition: none; } }

@@ -787,6 +787,7 @@
       box-shadow: 0 4px 16px rgba(124,77,255,0.4);
     }
   </style>
+  <link rel="stylesheet" href="/chat-combos.css">
 </head>
 <body>
 
@@ -984,6 +985,8 @@
   </div>
 
   <script src="/escape.js"></script>
+  <script src="/fireworks.js"></script>
+  <script src="/chat-combos.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const SUPABASE_URL = 'https://drfmruojofxkjlqkyizk.supabase.co'
@@ -1077,6 +1080,7 @@
       currentAI = AI_PERSONALITIES[aiName]
       aiMessages = []
       currentConversationId = 'ai-' + aiName
+      ChatCombos.open(currentConversationId, null)
 
       // Update header
       document.getElementById('chat-header-avatar').textContent = currentAI.icon
@@ -1255,6 +1259,7 @@
           currentAI = ai
           aiMessages = draft.messages
           currentConversationId = 'ai-' + draft.aiName
+          ChatCombos.open(currentConversationId, null)
 
           document.getElementById('chat-header-avatar').textContent = ai.icon
           document.getElementById('chat-header-name').textContent = ai.name
@@ -1380,6 +1385,7 @@
       document.querySelectorAll('.conv-item').forEach(c => c.classList.remove('active'))
       document.getElementById('conv-' + convId)?.classList.add('active')
       currentConversationId = convId
+      ChatCombos.close()
 
       // Look up the other user's real username
       let displayName = otherId.substring(0,8) + '...'
@@ -1459,6 +1465,8 @@
           appendMessage(payload.new)
         })
         .subscribe()
+
+      if (currentConversationId === convId) ChatCombos.open(convId, supabase)
     }
 
     // Load messages for a conversation
@@ -1745,6 +1753,7 @@
           appendMessage(payload.new)
         })
         .subscribe()
+      ChatCombos.open(convId, supabase)
 
       // Reload sidebar to reflect updated state
       await loadConversations()
@@ -1752,6 +1761,7 @@
 
     async function endConversation() {
       if (!currentConversationId) return
+      ChatCombos.close()
       const supabase = getDB()
       await supabase
         .from('conversations')
