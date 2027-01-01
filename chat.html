@@ -1079,6 +1079,7 @@
       closeNewChat()
       currentAI = AI_PERSONALITIES[aiName]
       aiMessages = []
+      endVoiceCall()
       currentConversationId = 'ai-' + aiName
       ChatCombos.close()
       ChatCombos.reset()
@@ -1392,6 +1393,7 @@
     async function openConversation(convId, otherId, conv, isPending) {
       document.querySelectorAll('.conv-item').forEach(c => c.classList.remove('active'))
       document.getElementById('conv-' + convId)?.classList.add('active')
+      if (currentConversationId !== convId) endVoiceCall()
       currentConversationId = convId
       ChatCombos.close()
 
@@ -1772,6 +1774,7 @@
 
     async function endConversation() {
       if (!currentConversationId) return
+      endVoiceCall()
       ChatCombos.close()
       const supabase = getDB()
       await supabase
@@ -1951,64 +1954,117 @@ Respond with ONLY a number between 0 and 100. Nothing else.`
     }
 
     // Start
-    // VOICE CALL
+    // VOICE CALL — one private room per conversation
     let voiceActive = false
     let voiceRoom = null
+    let voiceAttempt = 0 // changes when a call starts or stops, so a late answer is ignored
+
+    function showVoiceState(active) {
+      voiceActive = active
+      document.getElementById('voice-btn').style.color = active ? 'var(--accent2)' : 'var(--muted)'
+      document.getElementById('voice-status').style.display = active ? 'block' : 'none'
+    }
+
+    // Leave the call and switch the microphone off
+    function endVoiceCall() {
+      const room = voiceRoom
+      voiceAttempt++
+      voiceRoom = null
+      if (room) room.disconnect()
+      document.querySelectorAll('audio[data-voice-call]').forEach(a => a.remove())
+      showVoiceState(false)
+    }
+
+    function voiceName(participant) {
+      return conversationUsernames[participant.identity] || 'Your contact'
+    }
 
     async function toggleVoiceCall() {
       if (voiceActive) {
-        if (voiceRoom) {
-          voiceRoom.disconnect()
-          voiceRoom = null
-        }
-        voiceActive = false
-        document.getElementById('voice-btn').style.color = 'var(--muted)'
-        document.getElementById('voice-status').style.display = 'none'
+        endVoiceCall()
         appendSystemMessage('Voice call ended.')
         return
       }
+      if (voiceRoom) return // already connecting
+
+      const convId = currentConversationId
+      if (!convId) {
+        appendSystemMessage('Open a conversation first, then start a voice call.')
+        return
+      }
+      if (String(convId).startsWith('ai-')) {
+        appendSystemMessage('Voice calls are between two people for now.')
+        return
+      }
+
+      const attempt = ++voiceAttempt
+      const stillWanted = () => attempt === voiceAttempt && currentConversationId === convId
 
       try {
-        // Get token AND url from gateway
-        const res = await fetch('/.netlify/functions/get-voice-token')
-        const { token, url, identity } = await res.json()
+        const { data: { session } } = await getDB().auth.getSession()
+        const res = await fetch('/.netlify/functions/get-voice-token', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + (session?.access_token || '')
+          },
+          body: JSON.stringify({ conversationId: convId })
+        })
+        const { token, url, error } = await res.json()
+        if (!stillWanted()) return
 
         if (!token || !url) {
-          appendSystemMessage('Voice unavailable — configuration missing.')
+          appendSystemMessage(
+            error === 'not_signed_in' ? 'Please sign in again to start a voice call.' :
+            error === 'not_in_conversation' ? 'Only the two people in this conversation can join its voice call.' :
+            'Voice calls are unavailable right now. Please try again later.'
+          )
           return
         }
 
         // Load LiveKit client SDK dynamically
         const { Room, RoomEvent } = await import('https://cdn.jsdelivr.net/npm/livekit-client@2/+esm')
+        if (!stillWanted()) return
 
         const room = new Room()
         voiceRoom = room
 
+        // Play the other person's voice
+        room.on(RoomEvent.TrackSubscribed, (track) => {
+          if (track.kind !== 'audio' || voiceRoom !== room) return
+          const audio = track.attach()
+          audio.dataset.voiceCall = ''
+          document.body.appendChild(audio)
+        })
+        room.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach(a => a.remove()))
+
         room.on(RoomEvent.ParticipantConnected, (participant) => {
-          appendSystemMessage('🎙️ ' + (participant.identity || 'Someone') + ' joined the call.')
+          if (voiceRoom === room) appendSystemMessage('🎙️ ' + voiceName(participant) + ' joined the call.')
         })
 
         room.on(RoomEvent.ParticipantDisconnected, (participant) => {
-          appendSystemMessage('🎙️ ' + (participant.identity || 'Someone') + ' left the call.')
+          if (voiceRoom === room) appendSystemMessage('🎙️ ' + voiceName(participant) + ' left the call.')
         })
 
         room.on(RoomEvent.Disconnected, () => {
-          voiceActive = false
-          voiceRoom = null
-          document.getElementById('voice-btn').style.color = 'var(--muted)'
-          document.getElementById('voice-status').style.display = 'none'
+          if (voiceRoom === room) endVoiceCall()
         })
 
         await room.connect(url, token)
-        await room.localParticipant.enableMicrophone()
+        if (!stillWanted()) { room.disconnect(); return }
+        await room.localParticipant.setMicrophoneEnabled(true)
+        if (!stillWanted()) { room.disconnect(); return }
 
-        voiceActive = true
-        document.getElementById('voice-btn').style.color = 'var(--accent2)'
-        document.getElementById('voice-status').style.display = 'block'
-        appendSystemMessage('🎙️ Voice call started as ' + identity + '. Others in this conversation can join.')
+        showVoiceState(true)
+        const others = [...room.remoteParticipants.values()]
+        appendSystemMessage(others.length
+          ? '🎙️ Voice call started. ' + others.map(voiceName).join(', ') + ' is here.'
+          : '🎙️ Voice call started. Only the other person in this conversation can join, with their 🎙️ button.')
 
       } catch (e) {
         console.log('Voice error:', e.message)
+        if (attempt !== voiceAttempt) return
+        endVoiceCall()
         appendSystemMessage('Voice call unavailable. Check microphone permissions.')
       }
     }
