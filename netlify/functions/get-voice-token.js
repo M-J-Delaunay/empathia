@@ -1,6 +1,6 @@
 // Opens the door to a voice call, one private room per conversation.
 // A pass is given only to a signed-in member who belongs to that conversation.
-const { AccessToken } = require('livekit-server-sdk');
+const { AccessToken, RoomServiceClient } = require('livekit-server-sdk');
 
 // Same public values as in the pages. They give no special rights.
 const SUPABASE_URL = 'https://drfmruojofxkjlqkyizk.supabase.co';
@@ -24,9 +24,11 @@ exports.handler = async (event) => {
   const authorization = event.headers.authorization || event.headers.Authorization || '';
   if (!/^Bearer \S+$/.test(authorization)) return reply(401, { error: 'not_signed_in' });
 
-  let conversationId;
+  let conversationId, check;
   try {
-    conversationId = String(JSON.parse(event.body).conversationId);
+    const body = JSON.parse(event.body);
+    conversationId = String(body.conversationId);
+    check = body.check === true;
   } catch (e) {
     return reply(400, { error: 'bad_request' });
   }
@@ -52,11 +54,20 @@ exports.handler = async (event) => {
       return reply(403, { error: 'not_in_conversation' });
     }
 
+    const room = 'conversation-' + conv.id;
+
+    // Only asking "is the other person calling me?": no pass is given.
+    if (check) {
+      const rooms = new RoomServiceClient(livekitUrl.replace(/^ws/, 'http'), apiKey, apiSecret);
+      const people = (await rooms.listParticipants(room).catch(() => [])).map(p => p.identity);
+      return reply(200, { calling: people.length > 0 && !people.includes(user.id) });
+    }
+
     // 3. A short-lived pass, for this conversation's room only.
     const at = new AccessToken(apiKey, apiSecret, { identity: user.id, ttl: '10m' });
     at.addGrant({
       roomJoin: true,
-      room: 'conversation-' + conv.id,
+      room,
       canPublish: true,
       canSubscribe: true,
     });

@@ -11,7 +11,8 @@ const STATIC_ASSETS = [
   '/create.html',
   '/signup.html',
   '/theme.js',
-  '/escape.js'
+  '/escape.js',
+  '/voice-ring.js'
 ];
 
 // Install — cache static assets

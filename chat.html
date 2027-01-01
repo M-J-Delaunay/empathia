@@ -372,6 +372,25 @@
       padding: 0 4px;
     }
 
+
+    /* INCOMING VOICE CALL (voice-ring.js) — a slow glow, never a flash */
+    .voice-ring {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 1000;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px;
+      width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box;
+      padding: 16px 20px; border-radius: 10px;
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--accent); box-shadow: 0 0 28px rgba(124,77,255,0.45);
+      font-size: 14px;
+    }
+    .voice-ring-text { overflow-wrap: anywhere; }
+    .voice-ring button {
+      font: inherit; min-height: 44px; padding: 8px 20px; border-radius: 6px; cursor: pointer;
+      color: var(--text); background: none; border: 1px solid var(--border);
+    }
+    .voice-ring .voice-ring-answer { color: #fff; background: #6a3de8; border-color: #6a3de8; }
+    .voice-ring button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
     .system-message {
       text-align: center;
       font-size: 8px;
@@ -987,6 +1006,7 @@
   <script src="/escape.js"></script>
   <script src="/fireworks.js"></script>
   <script src="/chat-combos.js"></script>
+  <script src="/voice-ring.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const SUPABASE_URL = 'https://drfmruojofxkjlqkyizk.supabase.co'
@@ -1234,6 +1254,17 @@
         return
       }
       currentUser = user
+      VoiceRing.setup({
+        db: getDB,
+        me: () => currentUser.id,
+        nameOf: id => conversationUsernames[id] || 'Someone',
+        isCalling: async convId => (await askVoiceServer(convId, true)).calling === true,
+        inCall: convId => voiceActive && (convId === undefined || convId === currentConversationId),
+        answer: async (conv, otherId) => {
+          if (currentConversationId !== conv.id) await openConversation(conv.id, otherId, conv, false)
+          if (currentConversationId === conv.id && !voiceActive) toggleVoiceCall()
+        }
+      })
       await loadConversations()
 
       // Auto-open conversation if ID passed in URL
@@ -1351,8 +1382,12 @@
           .from('Users')
           .select('auth_id, username')
           .in('auth_id', humanIds)
-        if (users) users.forEach(u => { usernameMap[u.auth_id] = u.username })
+        if (users) users.forEach(u => {
+          usernameMap[u.auth_id] = u.username
+          if (u.username) conversationUsernames[u.auth_id] = u.username
+        })
       }
+      VoiceRing.watch(data.filter(c => ![c.user1_id, c.user2_id].some(id => id?.startsWith('ai-'))))
 
       data.forEach(conv => {
         const otherId = conv.user1_id === currentUser.id ? conv.user2_id : conv.user1_id
@@ -1506,6 +1541,11 @@
       const senderName = isMine
         ? 'You'
         : conversationUsernames[msg.sender_id] || msg.sender_id.substring(0,8) + '...'
+      if (msg.content === VoiceRing.MARK) {
+        const time = new Date(msg.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})
+        appendSystemMessage(`🎙️ ${senderName} started a voice call · ${time}`)
+        return
+      }
       const group = document.createElement('div')
       group.className = 'message-group ' + (isMine ? 'mine' : 'theirs')
       group.innerHTML = `
@@ -1979,6 +2019,24 @@ Respond with ONLY a number between 0 and 100. Nothing else.`
       return conversationUsernames[participant.identity] || 'Your contact'
     }
 
+    // Ask for a pass to the call, or only (check) if the other person is calling
+    async function askVoiceServer(convId, check = false) {
+      try {
+        const { data: { session } } = await getDB().auth.getSession()
+        const res = await fetch('/.netlify/functions/get-voice-token', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + (session?.access_token || '')
+          },
+          body: JSON.stringify({ conversationId: convId, check })
+        })
+        return await res.json()
+      } catch (e) {
+        return { error: 'unreachable' }
+      }
+    }
+
     async function toggleVoiceCall() {
       if (voiceActive) {
         endVoiceCall()
@@ -2001,16 +2059,7 @@ Respond with ONLY a number between 0 and 100. Nothing else.`
       const stillWanted = () => attempt === voiceAttempt && currentConversationId === convId
 
       try {
-        const { data: { session } } = await getDB().auth.getSession()
-        const res = await fetch('/.netlify/functions/get-voice-token', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (session?.access_token || '')
-          },
-          body: JSON.stringify({ conversationId: convId })
-        })
-        const { token, url, error } = await res.json()
+        const { token, url, error } = await askVoiceServer(convId)
         if (!stillWanted()) return
 
         if (!token || !url) {
@@ -2056,10 +2105,21 @@ Respond with ONLY a number between 0 and 100. Nothing else.`
         if (!stillWanted()) { room.disconnect(); return }
 
         showVoiceState(true)
+        VoiceRing.joined(convId)
         const others = [...room.remoteParticipants.values()]
-        appendSystemMessage(others.length
-          ? '🎙️ Voice call started. ' + others.map(voiceName).join(', ') + ' is here.'
-          : '🎙️ Voice call started. Only the other person in this conversation can join, with their 🎙️ button.')
+        if (others.length) {
+          appendSystemMessage('🎙️ You are in the call. ' + others.map(voiceName).join(', ') + ' is here.')
+        } else {
+          // This line makes the other person's page ring, and stays as a trace of the call
+          const { error: ringError } = await getDB().from('messages').insert([{
+            conversation_id: convId,
+            sender_id: currentUser.id,
+            content: VoiceRing.MARK
+          }])
+          if (stillWanted()) appendSystemMessage(ringError
+            ? '🎙️ You are in the call, but it could not ring. The other person can join with their 🎙️ button.'
+            : '🎙️ Ringing… Only the other person in this conversation can join.')
+        }
 
       } catch (e) {
         console.log('Voice error:', e.message)
