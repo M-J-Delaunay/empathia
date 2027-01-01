@@ -1,16 +1,26 @@
 /* Element reactions and fireworks inside a conversation (chat-combos.js) */
 .chat-main { position: relative; }
 
+/* small sparks around an element; the words stay readable */
 .combo-sky { position: absolute; overflow: hidden; pointer-events: none; z-index: 5; }
-.combo-sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.combo-sky::before { content: ''; position: absolute; inset: 0; background: #0b0a1c; opacity: 0; transition: opacity 0.8s; }
-.combo-sky.playing::before { opacity: 0.8; }
-.combo-name {
-  position: absolute; top: 18px; left: 16px; right: 16px; z-index: 1; text-align: center; color: #f1edff;
-  font: 400 clamp(26px, 4vw, 38px)/1.1 'Cormorant Garamond', serif; text-shadow: 0 0 12px #0b0a1c, 0 1px 4px #0b0a1c;
-  opacity: 0; transition: opacity 0.8s;
-}
-.combo-sky.playing .combo-name { opacity: 1; }
+.combo-sky canvas, .combo-space canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* an emote among the words, with the colour of its element */
+.combo-emote { display: inline-block; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--glow) 45%, transparent), transparent 72%); }
+.combo-emote.lit { box-shadow: 0 0 14px color-mix(in srgb, var(--glow) 60%, transparent); font-size: 1.5em; line-height: 1.2; }
+.message.combo-big { background: none; border-color: transparent; padding: 4px 0; font-size: 32px; line-height: 1.3; }
+.message.combo-big .lit { font-size: 1.25em; }
+
+/* a combo: the discussion opens up, the effect plays, then only the line stays */
+.combo-scene { flex-shrink: 0; }
+.combo-space { position: relative; height: 0; overflow: hidden; transition: height 0.7s ease; pointer-events: none; }
+.combo-scene.playing .combo-space { height: var(--space, 300px); }
+/* the canvas has its full size at once, even while the space opens */
+.combo-space canvas { inset: 0 0 auto; height: var(--space, 300px); -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
+.theme-light .combo-space canvas { background: #0b0a1c; border-radius: 12px; -webkit-mask-image: none; mask-image: none; }
+.combo-label { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 14px; font-size: 12px; color: var(--text); }
+.combo-label b { font: 400 24px/1.2 'Cormorant Garamond', serif; }
+.combo-label button { font: inherit; color: var(--accent); background: none; border: 0; min-height: 36px; padding: 4px 8px; cursor: pointer; text-decoration: underline; }
 
 .combo-bar { position: relative; z-index: 6; flex-shrink: 0; padding: 10px 24px; border-top: 1px solid var(--border); color: var(--text); font-size: 12px; }
 .combo-bar[hidden], .combo-bar [hidden] { display: none; }
@@ -25,21 +35,22 @@
 .combo-fold { display: flex; align-items: center; gap: 10px; }
 .combo-fold i { width: 9px; height: 9px; border: solid currentColor; border-width: 2px 0 0 2px; transform: translateY(-2px) rotate(225deg); }
 .folded .combo-fold i { transform: translateY(2px) rotate(45deg); }
-.combo-bar .combo-launch { background: #6a3df0; border-color: #6a3df0; color: #fff; }
-.combo-gauge { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; flex: 1 1 130px; max-width: 260px; }
-.combo-gauge i { height: 10px; border-radius: 3px; background: var(--surface2); border: 1px solid var(--border); }
+.combo-chain { font-size: 16px; }
 .combo-status { flex: 1 1 150px; line-height: 1.4; }
 .combo-elements { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
 .combo-bar .combo-elements button { position: relative; min-height: 52px; padding: 4px 0; font-size: 11px; }
 .combo-elements span { display: block; font-size: 20px; line-height: 1.3; }
-.combo-elements b { position: absolute; top: 2px; right: 4px; font-weight: 400; color: var(--accent); }
+.combo-bar .combo-elements .answers { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .combo-book {
   position: absolute; left: 24px; right: 24px; bottom: calc(100% + 6px); max-height: 46vh; overflow-y: auto; padding: 14px;
   background: var(--surface); border: 1px solid var(--accent); border-radius: 8px;
   display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px;
 }
-.combo-book p { grid-column: 1 / -1; line-height: 1.5; }
-.combo-bar .combo-book button { text-align: left; min-height: 48px; line-height: 1.4; }
+.combo-book > p { grid-column: 1 / -1; line-height: 1.5; }
+.combo-book div { padding: 6px 10px; border-radius: 6px; background: var(--surface2); line-height: 1.4; }
+.combo-emotes p { display: flex; flex-wrap: wrap; gap: 2px; }
+.combo-bar .combo-emotes button { background: none; border-color: transparent; padding: 0; width: 40px; min-height: 40px; font-size: 20px; }
+.combo-book small { display: block; font-size: 11px; opacity: 0.75; }
 
 @media (max-width: 700px) {
   .combo-bar { padding: 8px 12px; }
@@ -48,4 +59,4 @@
   /* keeps the round + button above the reactions */
   .mobile-new-btn { bottom: calc(86px + var(--combo-height, 0px)); z-index: 4; }
 }
-@media (prefers-reduced-motion: reduce) { .combo-sky::before, .combo-name { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .combo-space { transition: none; } }

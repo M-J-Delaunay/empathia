@@ -680,7 +680,13 @@ const EmpathiaFireworks = (() => {
         calm = on
         effects = []; particles = []
       },
+      // A small burst on the spot, with no rocket.
+      spark(id, x, y, scale = 0.35) { wake(); elementBurst(id, x, y, scale) },
       stop() { if (frame) fading = 0.5 },
+      destroy() {
+        window.removeEventListener('resize', resize)
+        cancelAnimationFrame(frame); effects = []; particles = []
+      },
       resize
     }
   }

@@ -1080,7 +1080,8 @@
       currentAI = AI_PERSONALITIES[aiName]
       aiMessages = []
       currentConversationId = 'ai-' + aiName
-      ChatCombos.open(currentConversationId, null)
+      ChatCombos.close()
+      ChatCombos.reset()
 
       // Update header
       document.getElementById('chat-header-avatar').textContent = currentAI.icon
@@ -1126,6 +1127,8 @@
         <div class="message-time">${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>
       `
       wrap.appendChild(group)
+      ChatCombos.read(group, 'ai', currentAI.name)
+      ChatCombos.open()
       wrap.scrollTop = wrap.scrollHeight
     }
 
@@ -1152,6 +1155,7 @@
           <div class="message-time">${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>
         `
         wrap.appendChild(userGroup)
+        ChatCombos.read(userGroup, 'me', 'You')
         wrap.scrollTop = wrap.scrollHeight
       }
 
@@ -1178,7 +1182,7 @@
             'Authorization': `Bearer ${SUPABASE_KEY}`
           },
           body: JSON.stringify({
-            system: currentAI.system,
+            system: currentAI.system + ChatCombos.aiRules,
             messages: aiMessages
           })
         })
@@ -1205,6 +1209,7 @@
           <div class="message-time">${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>
         `
         wrap.appendChild(group)
+        ChatCombos.read(group, 'ai', currentAI.name)
         wrap.scrollTop = wrap.scrollHeight
 
       } catch (err) {
@@ -1259,7 +1264,8 @@
           currentAI = ai
           aiMessages = draft.messages
           currentConversationId = 'ai-' + draft.aiName
-          ChatCombos.open(currentConversationId, null)
+          ChatCombos.close()
+          ChatCombos.reset()
 
           document.getElementById('chat-header-avatar').textContent = ai.icon
           document.getElementById('chat-header-name').textContent = ai.name
@@ -1280,7 +1286,9 @@
               <div class="message ${msg.role === 'user' ? 'mine' : 'theirs'}">${escapeHtml(msg.content)}</div>
             `
             wrap.appendChild(group)
+            ChatCombos.read(group, msg.role === 'user' ? 'me' : 'ai', msg.role === 'user' ? 'You' : ai.name)
           })
+          ChatCombos.open()
           wrap.scrollTop = wrap.scrollHeight
         }
       }
@@ -1466,7 +1474,7 @@
         })
         .subscribe()
 
-      if (currentConversationId === convId) ChatCombos.open(convId, supabase)
+      if (currentConversationId === convId) ChatCombos.open()
     }
 
     // Load messages for a conversation
@@ -1480,6 +1488,7 @@
 
       const wrap = document.getElementById('messages-wrap')
       wrap.innerHTML = `<div class="system-message">Conversation started · ${new Date().toLocaleDateString()}</div>`
+      ChatCombos.reset()
 
       if (data) {
         data.forEach(msg => appendMessage(msg))
@@ -1503,6 +1512,8 @@
         <div class="message-time">${new Date(msg.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</div>
       `
       wrap.appendChild(group)
+      const aiName = msg.sender_id.startsWith('ai-') && AI_PERSONALITIES[msg.sender_id.slice(3)]?.name
+      ChatCombos.read(group, isMine ? 'me' : msg.sender_id, aiName || senderName)
       wrap.scrollTop = wrap.scrollHeight
     }
 
@@ -1753,7 +1764,7 @@
           appendMessage(payload.new)
         })
         .subscribe()
-      ChatCombos.open(convId, supabase)
+      ChatCombos.open()
 
       // Reload sidebar to reflect updated state
       await loadConversations()
